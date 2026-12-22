@@ -1,0 +1,7 @@
+/target/
+/dist/
+/odd/
+index.html
+icons-preview.html
+*.tmp
+*.log
