@@ -17,11 +17,11 @@
 
 ## Preview
 
-### Dark Mode — Grid + Bubble Dock
+### Dark Mode — Low-RAM Architecture, Settings Panel & Bubble Dock
 
 ![QuickCanvas Dark Mode](docs/screenshots/dark-mode.png)
 
-### Light Mode — Notebook + Full Dock
+### Light Mode — Memory & Binary Optimization, Right-Click Quick Menu & Full Dock
 
 ![QuickCanvas Light Mode](docs/screenshots/light-mode.png)
 

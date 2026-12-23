@@ -17,11 +17,11 @@
 
 ## Vista previa
 
-### Modo Oscuro — Cuadrícula + Dock Bubble
+### Modo Oscuro — Arquitectura Low-RAM, Panel de Ajustes y Dock Bubble
 
 ![QuickCanvas Modo Oscuro](docs/screenshots/dark-mode.png)
 
-### Modo Claro — Cuaderno + Dock Completo
+### Modo Claro — Optimización de RAM/Binario, Menú Rápido (Clic Derecho) y Dock Completo
 
 ![QuickCanvas Modo Claro](docs/screenshots/light-mode.png)
 
