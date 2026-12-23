@@ -17,9 +17,13 @@
 
 ## Vista previa
 
-| Modo Oscuro (Cuadrícula + Dock Bubble) | Modo Claro (Cuaderno + Dock Completo) |
-| :---: | :---: |
-| ![QuickCanvas Modo Oscuro](docs/screenshots/dark-mode.png) | ![QuickCanvas Modo Claro](docs/screenshots/light-mode.png) |
+### Modo Oscuro — Cuadrícula + Dock Bubble
+
+![QuickCanvas Modo Oscuro](docs/screenshots/dark-mode.png)
+
+### Modo Claro — Cuaderno + Dock Completo
+
+![QuickCanvas Modo Claro](docs/screenshots/light-mode.png)
 
 ---
 

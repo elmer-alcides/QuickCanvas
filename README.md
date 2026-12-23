@@ -17,9 +17,13 @@
 
 ## Preview
 
-| Dark Mode (Grid + Bubble Dock) | Light Mode (Notebook + Full Dock) |
-| :---: | :---: |
-| ![QuickCanvas Dark Mode](docs/screenshots/dark-mode.png) | ![QuickCanvas Light Mode](docs/screenshots/light-mode.png) |
+### Dark Mode — Grid + Bubble Dock
+
+![QuickCanvas Dark Mode](docs/screenshots/dark-mode.png)
+
+### Light Mode — Notebook + Full Dock
+
+![QuickCanvas Light Mode](docs/screenshots/light-mode.png)
 
 ---
 
