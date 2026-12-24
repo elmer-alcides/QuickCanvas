@@ -31,7 +31,7 @@
 
 ### Option 1: Portable Executable (Windows)
 
-1. Download or copy `QuickCanvas.exe` to any local folder (e.g., `C:\Users\<you>\Apps\QuickCanvas.exe`).
+1. Download `QuickCanvas.exe` from **Releases** and place it in any folder.
 2. Double-click to launch — no installer or runtime required.
 3. Optional: right-click the taskbar icon and choose **Pin to taskbar**.
 
@@ -39,20 +39,17 @@ Preferences and drawings are stored automatically in `%APPDATA%\QuickCanvas\`.
 
 ### Option 2: Build from Source
 
-**Prerequisites:** [Rust](https://rustup.rs/) (stable) and `rc.exe` (Windows SDK) or `llvm-rc` (for cross-compiling from Linux/WSL).
+**Prerequisites:** [Rust](https://rustup.rs/) (stable) and the Windows SDK (`rc.exe`).
 
 ```bash
 # Run unit tests
 cargo test
 
-# Native Windows release build
+# Build release executable
 cargo build --release
-
-# Cross-compile for Windows from Linux / WSL (requires cargo-xwin + llvm-rc)
-cargo xwin build --release --target x86_64-pc-windows-msvc
 ```
 
-The optimized executable is generated at `target/release/quickcanvas.exe` (or `target/x86_64-pc-windows-msvc/release/quickcanvas.exe`).
+The optimized executable is generated at `target/release/quickcanvas.exe`.
 
 ---
 
