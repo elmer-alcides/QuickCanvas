@@ -1220,7 +1220,6 @@ dependencies = [
  "iced_graphics",
  "kurbo 0.10.4",
  "log",
- "resvg",
  "rustc-hash 2.1.5",
  "softbuffer",
  "tiny-skia",
@@ -1242,7 +1241,6 @@ dependencies = [
  "log",
  "lyon",
  "once_cell",
- "resvg",
  "rustc-hash 2.1.5",
  "thiserror 1.0.69",
  "wgpu",
@@ -2400,8 +2398,10 @@ dependencies = [
  "arboard",
  "iced",
  "png 0.17.16",
+ "resvg",
  "serde",
  "serde_json",
+ "tiny-skia",
  "toml",
 ]
 

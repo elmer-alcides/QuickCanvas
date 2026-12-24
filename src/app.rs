@@ -1,16 +1,15 @@
 use std::time::{Duration, Instant};
 
 use iced::keyboard::{self, key::Named, Modifiers};
-use iced::mouse;
 use iced::time;
 use iced::window;
-use iced::widget::canvas::{Frame, Geometry, Path, Stroke};
 use iced::widget::{
-    button, canvas, column, container, mouse_area, row, slider, stack, text, text_input, Space,
+    button, canvas, column, container, image, mouse_area, row, scrollable, slider, stack, text,
+    text_input, Space,
 };
 use iced::{
-    Alignment, Background, Border, Color, Element, Length, Padding, Point, Rectangle, Renderer,
-    Shadow, Size, Subscription, Task, Theme, Vector,
+    Alignment, Background, Border, Color, Element, Length, Padding, Point, Rectangle, Shadow, Size,
+    Subscription, Task, Theme, Vector,
 };
 
 use crate::canvas::{CanvasMessage, InfiniteCanvas, PaperStyle};
@@ -2161,12 +2160,15 @@ impl App {
             let border_color = if active { pal.accent_ring } else { pal.border };
 
             let thumb = container(
-                canvas(PaperThumb { paper, theme_mode })
+                image(paper_thumb_handle(paper, theme_mode))
                     .width(Length::Fill)
-                    .height(Length::Fixed(34.0)),
+                    .height(Length::Fixed(34.0))
+                    .content_fit(iced::ContentFit::Fill)
+                    .filter_method(image::FilterMethod::Linear),
             )
             .width(Length::Fill)
             .height(Length::Fixed(34.0))
+            .clip(true)
             .style(move |_| container::Style {
                 background: Some(Background::Color(pal.canvas_bg)),
                 border: Border {
@@ -2428,8 +2430,57 @@ impl App {
             );
         }
 
-        container(col)
+        let max_popover_h = (self.last_viewport.height - 96.0).max(180.0);
+        let scroller_color = Color::from_rgba(
+            pal.text_muted.r,
+            pal.text_muted.g,
+            pal.text_muted.b,
+            0.35,
+        );
+        let scroller_hover = Color::from_rgba(
+            pal.text_secondary.r,
+            pal.text_secondary.g,
+            pal.text_secondary.b,
+            0.55,
+        );
+        let body = scrollable(col)
+            .direction(scrollable::Direction::Vertical(
+                scrollable::Scrollbar::new()
+                    .width(3)
+                    .scroller_width(3)
+                    .margin(0)
+                    .spacing(6),
+            ))
+            .style(move |theme, status| {
+                let mut st = scrollable::default(theme, status);
+                let thumb_bg = match status {
+                    scrollable::Status::Hovered {
+                        is_vertical_scrollbar_hovered: true,
+                        ..
+                    }
+                    | scrollable::Status::Dragged {
+                        is_vertical_scrollbar_dragged: true,
+                        ..
+                    } => scroller_hover,
+                    _ => scroller_color,
+                };
+                st.vertical_rail = scrollable::Rail {
+                    background: None,
+                    border: Border::default(),
+                    scroller: scrollable::Scroller {
+                        color: thumb_bg,
+                        border: Border {
+                            radius: 3.0.into(),
+                            ..Border::default()
+                        },
+                    },
+                };
+                st
+            });
+
+        container(body)
             .width(Length::Fixed(264.0))
+            .max_height(max_popover_h)
             .padding(13)
             .style(move |_| pill_style(pal.surface_popover, pal.border))
             .into()
@@ -2562,77 +2613,95 @@ fn pill_style(bg: Color, border_color: Color) -> container::Style {
     }
 }
 
-struct PaperThumb {
-    paper: PaperStyle,
-    theme_mode: ThemeMode,
-}
+fn paper_thumb_handle(paper: PaperStyle, theme_mode: ThemeMode) -> image::Handle {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
 
-impl canvas::Program<Message> for PaperThumb {
-    type State = ();
+    static CACHE: OnceLock<Mutex<HashMap<(u8, bool), image::Handle>>> = OnceLock::new();
+    let paper_id = match paper {
+        PaperStyle::Grid => 0,
+        PaperStyle::Notebook => 1,
+        PaperStyle::Dots => 2,
+        PaperStyle::Blank => 3,
+    };
+    let key = (paper_id, matches!(theme_mode, ThemeMode::Dark));
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut guard = cache.lock().expect("paper thumb cache poisoned");
+    if let Some(handle) = guard.get(&key) {
+        return handle.clone();
+    }
 
-    fn draw(
-        &self,
-        _state: &Self::State,
-        renderer: &Renderer,
-        _theme: &Theme,
-        bounds: Rectangle,
-        _cursor: mouse::Cursor,
-    ) -> Vec<Geometry> {
-        let mut frame = Frame::new(renderer, bounds.size());
-        let pal = self.theme_mode.palette();
-        let w = bounds.width;
-        let h = bounds.height;
+    // 2x HiDPI raster thumbnail (204x68 for ~102x34 logical card) — completely immune to
+    // iced_tiny_skia nested canvas DPI offset bugs.
+    const W: usize = 204;
+    const H: usize = 68;
+    let pal = theme_mode.palette();
+    let bg = pal.canvas_bg.into_rgba8();
+    let line = pal.grid_line.into_rgba8();
+    let margin = pal.margin_line.into_rgba8();
+    let dot = pal.dot_color.into_rgba8();
 
-        frame.fill_rectangle(Point::ORIGIN, bounds.size(), pal.canvas_bg);
+    let mut rgba = vec![0u8; W * H * 4];
+    for px in rgba.chunks_exact_mut(4) {
+        px.copy_from_slice(&bg);
+    }
 
-        match self.paper {
-            PaperStyle::Blank => {}
-            PaperStyle::Grid => {
-                let path = Path::new(|b| {
-                    let mut x = 11.0;
-                    while x < w {
-                        b.move_to(Point::new(x, 0.0));
-                        b.line_to(Point::new(x, h));
-                        x += 11.0;
-                    }
-                    let mut y = 11.0;
-                    while y < h {
-                        b.move_to(Point::new(0.0, y));
-                        b.line_to(Point::new(w, y));
-                        y += 11.0;
-                    }
-                });
-                frame.stroke(&path, Stroke::default().with_color(pal.grid_line).with_width(1.0));
+    let put = |buf: &mut [u8], x: usize, y: usize, c: [u8; 4]| {
+        if x < W && y < H {
+            let i = (y * W + x) * 4;
+            let a = c[3] as f32 / 255.0;
+            let inv = 1.0 - a;
+            buf[i] = (c[0] as f32 * a + buf[i] as f32 * inv).round() as u8;
+            buf[i + 1] = (c[1] as f32 * a + buf[i + 1] as f32 * inv).round() as u8;
+            buf[i + 2] = (c[2] as f32 * a + buf[i + 2] as f32 * inv).round() as u8;
+            buf[i + 3] = 255;
+        }
+    };
+
+    match paper {
+        PaperStyle::Blank => {}
+        PaperStyle::Grid => {
+            for x in (22..W).step_by(22) {
+                for y in 0..H {
+                    put(&mut rgba, x, y, line);
+                    put(&mut rgba, x + 1, y, line);
+                }
             }
-            PaperStyle::Notebook => {
-                let lines = Path::new(|b| {
-                    let mut y = 10.0;
-                    while y < h {
-                        b.move_to(Point::new(0.0, y));
-                        b.line_to(Point::new(w, y));
-                        y += 10.0;
-                    }
-                });
-                frame.stroke(&lines, Stroke::default().with_color(pal.grid_line).with_width(1.0));
-                let margin = Path::line(Point::new(16.0, 0.0), Point::new(16.0, h));
-                frame.stroke(
-                    &margin,
-                    Stroke::default().with_color(pal.margin_line).with_width(1.3),
-                );
-            }
-            PaperStyle::Dots => {
-                let mut x = 8.0;
-                while x < w - 4.0 {
-                    let mut y = 8.0;
-                    while y < h - 4.0 {
-                        frame.fill(&Path::circle(Point::new(x, y), 1.25), pal.dot_color);
-                        y += 9.0;
-                    }
-                    x += 9.0;
+            for y in (22..H).step_by(22) {
+                for x in 0..W {
+                    put(&mut rgba, x, y, line);
+                    put(&mut rgba, x, y + 1, line);
                 }
             }
         }
-
-        vec![frame.into_geometry()]
+        PaperStyle::Notebook => {
+            for y in (20..H).step_by(20) {
+                for x in 0..W {
+                    put(&mut rgba, x, y, line);
+                    put(&mut rgba, x, y + 1, line);
+                }
+            }
+            for y in 0..H {
+                put(&mut rgba, 32, y, margin);
+                put(&mut rgba, 33, y, margin);
+            }
+        }
+        PaperStyle::Dots => {
+            for cx in (16..W - 8).step_by(18) {
+                for cy in (16..H - 8).step_by(18) {
+                    for dy in -2i32..=2 {
+                        for dx in -2i32..=2 {
+                            if dx * dx + dy * dy <= 4 {
+                                put(&mut rgba, (cx as i32 + dx) as usize, (cy as i32 + dy) as usize, dot);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
+
+    let handle = image::Handle::from_rgba(W as u32, H as u32, rgba);
+    guard.insert(key, handle.clone());
+    handle
 }
